@@ -1,0 +1,173 @@
+﻿<!doctype html>
+<html>
+<head>
+<title>Study Logger + Pomodoro (fixed)</title>
+  <style>
+    body { font-family: Arial; background:#f9f9f9; text-align:center; padding:20px; }
+    button { background:pink; border:none; padding:10px 15px; margin:5px; cursor:pointer; }
+    input { margin:5px; padding:6px; }
+    #logList { margin-top:20px; display:inline-block; text-align:left; min-width:320px; }
+    .logItem { border:1px solid #ccc; padding:6px; margin:6px; background:#fff; border-radius:6px; }
+    #timer { font-size:26px; margin:14px; font-weight:bold; }
+  </style>
+</head>
+<body onload="initApp()">
+
+  <h1>Study Logger + Pomodoro</h1>
+
+  <label>Subject:</label><br>
+  <input type="text" id="subject"><br>
+
+  <label>Date:</label><br>
+  <input type="date" id="date"><br>
+
+  <label>Topic:</label><br>
+  <input type="text" id="topic"><br>
+
+  <button onclick="addLog()">Add Log</button>
+  <button onclick="showSummary()">Show Summary</button>
+
+  <div id="logList"></div>
+
+  <hr style="margin-top:18px">
+  <h2>Pomodoro Timer</h2>
+  <div id="timer">25:00</div>
+  <button onclick="startPomodoro()">Start</button>
+  <button onclick="stopPomodoro()">Stop</button>
+  <button onclick="resetPomodoro()">Reset</button>
+
+<script>
+  var logs = [];
+  var timeLeft = 25 * 60;
+  var timerInterval = null;
+  var onBreak = false;
+
+  function initApp(){
+    document.getElementById('date').value = new Date().toISOString().slice(0,10);
+
+    alert('Welcome! Add logs and use the Pomodoro');
+
+    updateTimerDisplay();
+    renderLogs();
+    console.log('App initialized');
+  }
+
+  function addLog(){
+    var subject = document.getElementById('subject').value.trim();
+    var date = document.getElementById('date').value;
+    var durationStr = document.getElementById('duration').value;
+    var topic = document.getElementById('topic').value.trim();
+
+    if(!subject || !date || !durationStr || !topic){
+      alert('Please fill Subject, Date, Duration and Topic.');
+      return;
+    }
+
+    var duration = parseInt(durationStr, 10);
+    if(isNaN(duration) || duration <= 0){
+      alert('Enter a valid duration (a positive number).');
+      return;
+    }
+
+    var entry = { subject: subject, date: date, duration: duration, topic: topic };
+    logs.push(entry);
+    console.log('Log added:', entry);
+
+    renderLogs();
+
+    document.getElementById('duration').value = '';
+    document.getElementById('topic').value = '';
+  }
+
+  function renderLogs(){
+    var container = document.getElementById('logList');
+    if(logs.length === 0){
+      container.innerHTML = '<div class="logItem">No logs yet.</div>';
+      return;
+    }
+    container.innerHTML = '';
+    for(var i = 0; i < logs.length; i++){
+      var e = logs[i];
+      container.innerHTML += '<div class="logItem">'
+        + escapeHtml(e.subject) + ' | ' + escapeHtml(e.date) + ' | ' + e.duration + ' mins | ' + escapeHtml(e.topic)
+        + ' <button onclick="deleteLog(' + i + ')">Delete</button>'
+        + '</div>';
+    }
+  }
+
+  function deleteLog(index){
+    if(index < 0 || index >= logs.length) return;
+    var ok = confirm('Delete this log?');
+    if(ok){
+      console.log('Deleting log at index', index, logs[index]);
+      logs.splice(index, 1);
+      renderLogs();
+    }
+  }
+
+  function showSummary(){
+    if(logs.length == 0){
+      alert('No logs yet.');
+      return;
+    }
+    var total = 0;
+    for(var i=0;i<logs.length;i++) total += Number(logs[i].duration);
+    alert('Sessions: ' + logs.length + '\nTotal minutes: ' + total);
+  }
+
+  function escapeHtml(text){
+    return String(text)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/\'/g,'&#39;');
+  }
+
+  function updateTimerDisplay(){
+    var el = document.getElementById('timer');
+    var mins = Math.floor(timeLeft / 60);
+    var secs = timeLeft % 60;
+    if(secs < 10) secs = '0' + secs;
+    el.textContent = mins + ':' + secs;
+  }
+
+  function startPomodoro(){
+    if(timerInterval !== null) return; 
+    timerInterval = setInterval(function(){
+      timeLeft--;
+      updateTimerDisplay();
+      if(timeLeft <= 0){
+        clearInterval(timerInterval);
+        timerInterval = null;
+        if(onBreak){
+          alert('Break finished — back to study!');
+          timeLeft = 25 * 60;
+          onBreak = false;
+        } else {
+          alert('Study finished — take a 5 min break!');
+          timeLeft = 5 * 60;
+          onBreak = true;
+        }
+        updateTimerDisplay();
+      }
+    }, 1000);
+    console.log('Pomodoro started. onBreak=' + onBreak);
+  }
+
+  function stopPomodoro(){
+    if(timerInterval !== null){
+      clearInterval(timerInterval);
+      timerInterval = null;
+      console.log('Pomodoro stopped by user');
+    }
+  }
+
+  function resetPomodoro(){
+    stopPomodoro();
+    onBreak = false;
+    timeLeft = 25 * 60;
+    updateTimerDisplay();
+    console.log('Pomodoro reset');
+  }
+
+</script>
+</body>
+</html>
