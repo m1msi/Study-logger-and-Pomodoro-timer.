@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html>
 <head>
 <title>Study Logger + Pomodoro (fixed)</title>
@@ -20,6 +20,10 @@
 
   <label>Date:</label><br>
   <input type="date" id="date"><br>
+
+  <!-- FIX: this input was missing, but addLog() was already looking for it by id="duration" -->
+  <label>Duration (minutes):</label><br>
+  <input type="number" id="duration" min="1"><br>
 
   <label>Topic:</label><br>
   <input type="text" id="topic"><br>
@@ -138,11 +142,11 @@
         clearInterval(timerInterval);
         timerInterval = null;
         if(onBreak){
-          alert('Break finished — back to study!');
+          alert('Break finished â€” back to study!');
           timeLeft = 25 * 60;
           onBreak = false;
         } else {
-          alert('Study finished — take a 5 min break!');
+          alert('Study finished â€” take a 5 min break!');
           timeLeft = 5 * 60;
           onBreak = true;
         }
